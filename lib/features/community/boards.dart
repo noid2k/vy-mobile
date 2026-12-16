@@ -311,14 +311,8 @@ String _visibleTypes(
     maxLines: lines,
     locale: Localizations.maybeLocaleOf(context),
   );
-  final style = DefaultTextStyle.of(context).style.merge(
-    narrow.copyWith(
-      height: 1.2,
-      fontWeight: MediaQuery.boldTextOf(context)
-          ? FontWeight.bold
-          : FontWeight.normal,
-    ),
-  );
+  final style = DefaultTextStyle.of(context).style
+      .merge(narrow.copyWith(height: 1.2, fontWeight: FontWeight.w400));
   bool fits(String value) {
     painter.text = TextSpan(text: value.toUpperCase(), style: style);
     painter.layout(maxWidth: width);
@@ -397,9 +391,15 @@ class BoardCover extends StatelessWidget {
                     children: [
                       VyLabel(title, bold: true, lines: compact ? 2 : 3),
                       if (types.isNotEmpty && textWidth > 0)
-                        VyLabel(
-                          _visibleTypes(context, types, textWidth, typeLines),
-                          lines: typeLines,
+                        // Keep the category line distinct from the bold title.
+                        // Preserve the user's font scaling and spacing settings.
+                        MediaQuery(
+                          data: MediaQuery.of(context)
+                              .copyWith(boldText: false),
+                          child: VyLabel(
+                            _visibleTypes(context, types, textWidth, typeLines),
+                            lines: typeLines,
+                          ),
                         ),
                     ],
                   ),

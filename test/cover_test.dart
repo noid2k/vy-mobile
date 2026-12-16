@@ -9,6 +9,49 @@ import 'package:vy_mobile/features/community/boards.dart';
 import 'package:vy_mobile/features/community/ui.dart';
 
 void main() {
+  testWidgets(
+    'category weight and wrapping stay consistent with iOS Bold Text',
+    (tester) async {
+      String? regular;
+      for (final bold in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: MediaQuery(
+                data: MediaQueryData(
+                  boldText: bold,
+                  textScaler: TextScaler.linear(1.1),
+                ),
+                child: const SizedBox.square(
+                  dimension: 185,
+                  child: BoardCover({
+                    'kind': 'editorial',
+                    'title': 'После смены',
+                    'itemTypes': ['Bags', 'Boots', 'Furniture', 'Jackets'],
+                  }),
+                ),
+              ),
+            ),
+          ),
+        );
+        final categories = find.textContaining('BAGS');
+        final title = tester.renderObject<RenderParagraph>(
+          find.text('ПОСЛЕ СМЕНЫ'),
+        );
+        final types = tester.renderObject<RenderParagraph>(categories);
+        expect(title.text.style!.fontWeight, FontWeight.w700);
+        expect(types.text.style!.fontWeight, FontWeight.w400);
+        expect(types.textScaler.scale(14), closeTo(15.4, .001));
+        regular ??= types.text.toPlainText();
+        expect(types.text.toPlainText(), regular);
+        expect(
+          MediaQuery.boldTextOf(tester.element(find.text('ПОСЛЕ СМЕНЫ'))),
+          bold,
+        );
+      }
+    },
+  );
+
   testWidgets('cover hierarchy follows mobile web in carousel and directory', (
     tester,
   ) async {
