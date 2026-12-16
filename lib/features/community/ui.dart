@@ -205,7 +205,12 @@ class Heading extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget strip(bool hot) {
       final color = hot ? green : Colors.white;
-      final style = micro.copyWith(color: color, fontSize: 13);
+      final style = mono.copyWith(
+        color: color,
+        fontSize: 14,
+        height: 18 / 14,
+        letterSpacing: -.56,
+      );
       return Container(
         color: Colors.black,
         padding: inset,

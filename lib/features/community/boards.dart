@@ -297,118 +297,151 @@ class _BoardListState extends State<BoardList> {
   }
 }
 
-String countLabel(int count) {
-  final word = switch (count % 100) {
-    >= 11 && <= 14 => 'вещей',
-    _ => switch (count % 10) {
-      1 => 'вещь',
-      >= 2 && <= 4 => 'вещи',
-      _ => 'вещей',
-    },
-  };
-  return '$count $word';
+// Keep whole category names when a card runs out of lines.
+String _visibleTypes(
+  BuildContext context,
+  List<String> types,
+  double width,
+  int lines,
+) {
+  final full = types.join(', ');
+  final painter = TextPainter(
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: lines,
+    locale: Localizations.maybeLocaleOf(context),
+  );
+  final style = DefaultTextStyle.of(context).style.merge(
+    narrow.copyWith(
+      height: 1.2,
+      fontWeight: MediaQuery.boldTextOf(context)
+          ? FontWeight.bold
+          : FontWeight.normal,
+    ),
+  );
+  bool fits(String value) {
+    painter.text = TextSpan(text: value.toUpperCase(), style: style);
+    painter.layout(maxWidth: width);
+    return !painter.didExceedMaxLines;
+  }
+
+  try {
+    if (fits(full)) return full;
+    var result = types.first;
+    for (var i = 1; i < types.length; i++) {
+      final candidate = '${types.take(i).join(', ')},…';
+      if (!fits(candidate)) break;
+      result = candidate;
+    }
+    return result;
+  } finally {
+    painter.dispose();
+  }
 }
 
 class BoardCover extends StatelessWidget {
   final Json board;
   final bool featured;
-  const BoardCover(this.board, {super.key, this.featured = false});
+  final bool showSeason;
+  const BoardCover(
+    this.board, {
+    super.key,
+    this.featured = false,
+    this.showSeason = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final author = board['kind'] == 'editorial' ? 'VY' : board['author'];
-    final types = (board['itemTypes'] as List? ?? []).join(', ');
+    final url = boardUrl(board);
+    final author = (board['author'] as String? ?? '').trim();
+    final types = (board['itemTypes'] as List? ?? const [])
+        .whereType<String>()
+        .map((type) => type.trim())
+        .where((type) => type.isNotEmpty)
+        .toList();
     final byline = [
-      if (author != null) author,
-      if (board['published'] == false) 'Личная' else board['season'],
-    ].whereType<String>().join(' · ');
+      if (url.startsWith('/selection/'))
+        'VY'
+      else if (author.isNotEmpty)
+        author.startsWith('@') ? author : '@$author',
+      if (board['published'] == false)
+        'Личная'
+      else if (showSeason)
+        board['season'],
+    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
     final title = board['title'] ?? board['name'] ?? '';
     return VyPress(
-      onTap: () => context.push(boardUrl(board)),
+      onTap: () => context.push(url),
       builder: (hot) => VyFrame(
         highlighted: hot,
         idle: silver,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(
-              color: paper,
-              child: DropImage(cover(board), fit: BoxFit.cover),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: featured ? 92 : 0,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (featured)
-                    VyLabel('Подборка  /  ${author ?? 'VY'}', bold: true)
-                  else
-                    VyLabel(title, bold: true, lines: 2),
-                  if (types.isNotEmpty) VyLabel(types, lines: 2),
-                ],
-              ),
-            ),
-            if (featured)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 12,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    VyLabel(
-                      [
-                        board['season'],
-                        if (board['itemCount'] is int)
-                          countLabel(board['itemCount']),
-                      ].whereType<String>().join(' · '),
-                    ),
-                    VyMark(
-                      title,
-                      background: silver,
-                      padding: const EdgeInsets.fromLTRB(6, 3, 10, 4),
-                      style: serif.copyWith(
-                        fontSize: 37,
-                        color: hot ? red : Colors.black,
-                      ),
-                      lines: 3,
-                    ),
-                  ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth <= 155;
+            final typeLines = compact ? 1 : 2;
+            final reserved = featured ? 92.0 : 0.0;
+            final textWidth = constraints.maxWidth - reserved - 12;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(
+                  color: paper,
+                  child: DropImage(cover(board), fit: BoxFit.cover),
                 ),
-              )
-            else ...[
-              if (byline.isNotEmpty)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: reserved,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      VyLabel(title, bold: true, lines: compact ? 2 : 3),
+                      if (types.isNotEmpty && textWidth > 0)
+                        VyLabel(
+                          _visibleTypes(context, types, textWidth, typeLines),
+                          lines: typeLines,
+                        ),
+                    ],
+                  ),
+                ),
                 Positioned(
                   bottom: 0,
                   left: 0,
-                  right: board['hearts'] == null ? 0 : 64,
-                  child: Align(
-                    alignment: Alignment.bottomLeft,
-                    child: VyLabel(byline),
-                  ),
-                ),
-              if (board['hearts'] != null)
-                Positioned(
-                  bottom: 0,
                   right: 0,
-                  child: Container(
-                    color: board['saved'] == true ? green : silver,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    child: Row(
-                      children: [
-                        VyHeart(saved: board['saved'] == true, size: 15),
-                        Text(' ${board['hearts']}', style: micro),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: VyLabel(byline),
+                        ),
+                      ),
+                      if (board['hearts'] != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          color: board['saved'] == true ? green : silver,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          child: Row(
+                            children: [
+                              VyHeart(saved: board['saved'] == true, size: 15),
+                              Text(
+                                ' ${board['hearts']}',
+                                style: mono.copyWith(fontSize: 14, height: 1.3),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-            ],
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

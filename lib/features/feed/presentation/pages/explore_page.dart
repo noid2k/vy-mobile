@@ -266,7 +266,7 @@ class _CoverStoryState extends State<_CoverStory> {
             itemCount: widget.entries.length,
             onPageChanged: (i) => setState(() => current = i),
             itemBuilder: (_, i) =>
-                BoardCover(widget.entries[i], featured: true),
+                BoardCover(widget.entries[i], featured: true, showSeason: true),
           ),
           if (widget.entries.length > 1)
             Positioned(
@@ -308,7 +308,9 @@ class _Strip extends StatelessWidget {
               final b = entries[i];
               return SizedBox(
                 width: width,
-                child: designer ? PhotoCard(b) : BoardCover(b),
+                child: designer
+                    ? PhotoCard(b)
+                    : BoardCover(b, showSeason: true),
               );
             },
           ),
@@ -355,14 +357,14 @@ class PhotoCard extends StatelessWidget {
             Align(
               alignment: Alignment.topLeft,
               child: FractionallySizedBox(
-                widthFactor: story ? .73 : 1,
+                widthFactor: story ? .70 : 1,
                 child: Align(
                   alignment: Alignment.topLeft,
                   child: VyLabel(
                     entry['name'] ?? entry['title'] ?? '',
                     background: accent,
                     bold: story,
-                    lines: story ? 3 : 2,
+                    lines: 3,
                   ),
                 ),
               ),

@@ -10,6 +10,7 @@ const silver = AppColors.silver;
 const narrow = TextStyle(
   fontFamily: AppFonts.arialNarrow,
   height: 1.15,
+  letterSpacing: 0,
   fontSize: 14,
   color: Colors.black,
 );
@@ -116,7 +117,9 @@ class VyLabel extends StatelessWidget {
     text.toUpperCase(),
     background: background,
     lines: lines,
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
     style: narrow.copyWith(
+      height: 1.2,
       color: background == blue || background == Colors.black
           ? Colors.white
           : Colors.black,
@@ -148,32 +151,37 @@ class VyMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = text.trim();
     if (value.isEmpty) return const SizedBox.shrink();
-    final span = TextSpan(
-      text: value,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    );
+    final defaults = DefaultTextStyle.of(context);
+    var effectiveStyle = defaults.style.merge(style);
+    if (MediaQuery.boldTextOf(context)) {
+      effectiveStyle = effectiveStyle.copyWith(fontWeight: FontWeight.bold);
+    }
+    final span = TextSpan(text: value, style: effectiveStyle);
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
     final locale = Localizations.maybeLocaleOf(context);
-    return CustomPaint(
-      painter: _LineBackground(
-        span,
-        background,
-        padding,
-        lines,
-        align,
-        scaler,
-        direction,
-        locale,
-      ),
-      child: Padding(
-        padding: padding,
-        child: Text(
-          value,
-          style: style,
-          maxLines: lines,
-          textAlign: align,
-          overflow: TextOverflow.ellipsis,
+    return LayoutBuilder(
+      builder: (context, constraints) => CustomPaint(
+        painter: _LineBackground(
+          span,
+          background,
+          padding,
+          lines,
+          align,
+          scaler,
+          direction,
+          locale,
+          constraints.deflate(padding),
+        ),
+        child: Padding(
+          padding: padding,
+          child: Text(
+            value,
+            style: style,
+            maxLines: lines,
+            textAlign: align,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );
@@ -190,8 +198,10 @@ class _LineBackground extends CustomPainter {
     this.scaler,
     this.direction,
     this.locale,
+    this.constraints,
   );
 
+  final BoxConstraints constraints;
   final TextSpan span;
   final Color color;
   final EdgeInsets padding;
@@ -203,10 +213,9 @@ class _LineBackground extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final width = size.width - padding.horizontal;
-    if (width <= 0) return;
-    // Use Flutter's shaped line metrics so soft wraps, centering and the
-    // ellipsis follow the same layout as the visible text.
+    if (size.isEmpty) return;
+    // The final glyph width can be a fraction narrower than the wrapping
+    // threshold. Reuse the original constraints, never the measured width.
     final layout = TextPainter(
       text: span,
       textAlign: align,
@@ -215,8 +224,9 @@ class _LineBackground extends CustomPainter {
       locale: locale,
       maxLines: lines,
       ellipsis: '…',
-    )..layout(minWidth: width, maxWidth: width);
+    )..layout(minWidth: constraints.minWidth, maxWidth: constraints.maxWidth);
     final metrics = layout.computeLineMetrics();
+    final truncated = layout.didExceedMaxLines;
     layout.dispose();
     final paint = Paint()..color = color;
     var top = 0.0;
@@ -224,12 +234,19 @@ class _LineBackground extends CustomPainter {
       final bottom = line == metrics.last
           ? size.height
           : (padding.top + line.baseline + line.descent).roundToDouble();
-      if (line.width > 0) {
+      // SkParagraph can omit the ellipsis from the last line's width.
+      final fillLine = truncated && line == metrics.last;
+      if (line.width > 0 || fillLine) {
         canvas.drawRect(
           Rect.fromLTRB(
-            line.left.clamp(0, size.width),
+            fillLine ? 0 : line.left.clamp(0, size.width),
             top,
-            (line.left + line.width + padding.horizontal).clamp(0, size.width),
+            fillLine
+                ? size.width
+                : (line.left + line.width + padding.horizontal).clamp(
+                    0,
+                    size.width,
+                  ),
             bottom,
           ),
           paint,
@@ -241,6 +258,7 @@ class _LineBackground extends CustomPainter {
 
   @override
   bool shouldRepaint(_LineBackground old) =>
+      old.constraints != constraints ||
       old.span != span ||
       old.color != color ||
       old.padding != padding ||
