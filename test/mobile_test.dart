@@ -53,6 +53,8 @@ void main() {
             final path when path.endsWith('/items/11') => {
               ...item,
               'sizing': 'S, M, M',
+              'description': 'Выбор редакции VY · Rick Owens',
+              'details': 'Состав — 100% хлопок',
               'designers': [item['brand']],
               'source': {
                 'link': 'https://example.com/bela',
@@ -500,6 +502,9 @@ void main() {
       expect(find.byTooltip('В подборку'), findsOneWidget);
       expect(find.text('Выберите размер'), findsNothing);
       expect(find.text('В КОРЗИНУ'), findsNothing);
+      expect(find.textContaining('Выбор редакции'), findsNothing);
+      expect(find.text('Состав — 100% хлопок'), findsOneWidget);
+      expect(find.text('+ ПОДПИСАТЬСЯ'), findsNothing);
       expect(find.text('РАЗМЕРЫ'), findsOneWidget);
       expect(find.text('S'), findsOneWidget);
       expect(find.text('M'), findsOneWidget);

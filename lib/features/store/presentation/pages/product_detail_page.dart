@@ -32,10 +32,14 @@ class ProductDetailPage extends StatelessWidget {
       final vendor = (source?['vendor'] as String? ?? '').trim();
       final brands = rows(item['designers']);
       final type = (item['type'] as String? ?? '').trim();
+      // Imported catalog placeholders don't describe the item or its collections.
+      final placeholders = {
+        for (final brand in brands) "Выбор редакции VY · ${brand['name']}",
+      };
       final copy = [item['description'], item['details']]
           .whereType<String>()
           .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
+          .where((s) => s.isNotEmpty && !placeholders.contains(s))
           .toSet();
       return ListView(
         padding: const EdgeInsets.only(bottom: 32),
@@ -46,33 +50,26 @@ class ProductDetailPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final brand in brands)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => context.push('/designer/${brand['id']}'),
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  brand['name'].toString().toUpperCase(),
-                                  style: narrow.copyWith(
-                                    fontSize: 25,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                  InkWell(
+                    onTap: () => context.push('/designer/${brand['id']}'),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              brand['name'].toString().toUpperCase(),
+                              style: narrow.copyWith(
+                                fontSize: 25,
+                                fontWeight: FontWeight.bold,
                               ),
-                              const SizedBox(width: 5),
-                              const Icon(
-                                CupertinoIcons.arrow_up_right,
-                                size: 16,
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 5),
+                          const Icon(CupertinoIcons.arrow_up_right, size: 16),
+                        ],
                       ),
-                      Reaction(brand['id'], follow: true),
-                    ],
+                    ),
                   ),
                 ProductName(item['name'], lines: null),
               ],

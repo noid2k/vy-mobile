@@ -58,6 +58,10 @@ class _BrandPageState extends State<BrandPage> {
           return const Center(child: CircularProgressIndicator());
         }
         final brand = state.data!;
+        final bio = (brand['bio'] as String? ?? '').trim().replaceFirst(
+          RegExp(r'^Выбор редакции VY\.(?:\s+|$)'),
+          '',
+        );
         final theme = <String, dynamic>{
           ...defaultTheme,
           ...?brand['theme'] as Json?,
@@ -138,11 +142,11 @@ class _BrandPageState extends State<BrandPage> {
                           theme['headline'],
                           style: display.copyWith(fontSize: 24),
                         ),
-                      if (brand['bio'] != '')
+                      if (bio.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 15),
                           child: Text(
-                            brand['bio'],
+                            bio,
                             style: mono.copyWith(color: ink, height: 1.5),
                           ),
                         ),
