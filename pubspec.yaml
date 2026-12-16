@@ -1,0 +1,94 @@
+name: vy_mobile
+description: VY Online mobile app
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^2.0.0
+
+  # State management
+  flutter_bloc: ^9.1.0
+  equatable: ^3.0.0
+
+  # Networking
+  dio: ^5.7.0
+
+  # Dependency injection
+  get_it: ^9.3.0
+
+  # Code generation models
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
+
+  # Routing
+  go_router: ^18.2.1
+
+  # Storage
+  flutter_secure_storage: ^11.2.0
+
+  # Logging
+  logger: ^2.5.0
+
+  # Utilities
+  cached_network_image: ^4.1.1
+  flutter_svg: ^2.0.10+1
+  url_launcher: ^6.3.2
+  image_picker: ^1.2.4
+
+dev_dependencies:
+  integration_test:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+  # Code generation
+  build_runner: ^2.4.14
+  freezed: ^4.0.3
+  json_serializable: ^6.9.4
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/logo.svg
+    - assets/stars.svg
+    - assets/castle.svg
+    - assets/filter-closed.svg
+    - assets/filter-open.svg
+  
+  fonts:
+    - family: ArialNarrow
+      fonts:
+        - asset: assets/fonts/Arial Narrow.ttf
+          weight: 400
+        - asset: assets/fonts/Arial Narrow Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Arial Narrow Italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/Arial Narrow Bold Italic.ttf
+          weight: 700
+          style: italic
+    
+    - family: RobotoMono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/RobotoMono-Bold.ttf
+          weight: 700
+    
+    - family: Wremena
+      fonts:
+        - asset: assets/fonts/Wremena Light.otf
+          weight: 300
+        - asset: assets/fonts/Wremena Regular.otf
+          weight: 400
+        - asset: assets/fonts/Wremena Bold.otf
+          weight: 700
