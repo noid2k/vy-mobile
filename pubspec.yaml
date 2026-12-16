@@ -1,7 +1,7 @@
 name: vy_mobile
 description: VY Online mobile app
 publish_to: 'none'
-version: 1.0.0+6
+version: 1.0.0+7
 
 environment:
   sdk: ^3.13.0
@@ -60,6 +60,7 @@ flutter:
     - assets/logo.svg
     - assets/stars.svg
     - assets/castle.svg
+    - assets/navigation/
     - assets/filter-closed.svg
     - assets/filter-open.svg
   

@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -108,12 +107,11 @@ class _ShellState extends State<_Shell> {
 
   @override
   Widget build(BuildContext context) {
-    const labels = ['Главная', 'Поток', 'Поиск', 'Профиль'];
-    const icons = [
-      CupertinoIcons.home,
-      CupertinoIcons.rectangle_stack,
-      CupertinoIcons.search,
-      CupertinoIcons.person,
+    const tabs = [
+      ('Главная', 'assets/castle.svg'),
+      ('Поток', 'assets/navigation/feed.svg'),
+      ('Поиск', 'assets/navigation/search.svg'),
+      ('Профиль', 'assets/navigation/profile.svg'),
     ];
     return Scaffold(
       body: widget.shell,
@@ -122,7 +120,8 @@ class _ShellState extends State<_Shell> {
         child: SafeArea(
           top: false,
           child: Row(
-            children: List.generate(4, (i) {
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(tabs.length, (i) {
               final active = widget.shell.currentIndex == i;
 
               return Expanded(
@@ -135,24 +134,21 @@ class _ShellState extends State<_Shell> {
                       widget.shell.goBranch(i, initialLocation: active);
                     },
                     builder: (hot) {
-                      const color = Colors.black;
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (i == 0)
-                              SvgPicture.asset(
-                                'assets/castle.svg',
-                                height: 24,
-                                width: 24,
-                                colorFilter: ColorFilter.mode(
-                                  color,
-                                  BlendMode.srcIn,
-                                ),
-                              )
-                            else
-                              Icon(icons[i], size: 23, color: color),
+                            SvgPicture.asset(
+                              tabs[i].$2,
+                              height: 24,
+                              width: 24,
+                              excludeFromSemantics: true,
+                              colorFilter: const ColorFilter.mode(
+                                Colors.black,
+                                BlendMode.srcIn,
+                              ),
+                            ),
                             const SizedBox(height: 3),
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -165,7 +161,7 @@ class _ShellState extends State<_Shell> {
                                   ? Colors.black
                                   : Colors.transparent,
                               child: Text(
-                                labels[i],
+                                tabs[i].$1,
                                 style: micro.copyWith(
                                   fontSize: 11,
                                   color: hot && !active

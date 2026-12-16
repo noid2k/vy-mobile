@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vy_mobile/app.dart';
 import 'package:vy_mobile/core/di/injection.dart';
@@ -120,6 +121,30 @@ void main() {
     await tester.pumpWidget(const VyApp());
     await tester.pumpAndSettle();
   }
+
+  testWidgets('bottom navigation icons share a baseline and open their tabs', (
+    tester,
+  ) async {
+    await start(tester);
+    double? baseline;
+    for (final (label, path) in const [
+      ('Главная', '/explore'),
+      ('Поток', '/feed'),
+      ('Поиск', '/search'),
+      ('Профиль', '/account'),
+    ]) {
+      final tab = find
+          .ancestor(of: find.text(label), matching: find.byType(VyPress))
+          .first;
+      final icon = find.descendant(of: tab, matching: find.byType(SvgPicture));
+      expect(tester.getSize(icon), const Size.square(24));
+      baseline ??= tester.getBottomLeft(icon).dy;
+      expect(tester.getBottomLeft(icon).dy, baseline);
+      await tester.tap(icon);
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().router.state.uri.path, path);
+    }
+  });
 
   testWidgets(
     'a press moves the product frame and cancelling restores the card',
