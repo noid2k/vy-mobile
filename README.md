@@ -23,6 +23,17 @@ flutter build apk --debug
 
 Android APK для разработки находится в `build/app/outputs/flutter-apk/app-debug.apk`. Для магазина понадобятся собственная подпись и проверка конфигурации релиза. Сборка iOS требует macOS и Xcode.
 
+## Внутреннее тестирование iOS
+
+Для сборки используйте Flutter 3.47.5 и Xcode с доступом к команде Apple Developer проекта. Минимальная версия iOS — 15.0. Для каждой следующей загрузки увеличивайте номер после `+` в `version` файла `pubspec.yaml`.
+
+```sh
+flutter build ipa --release --dart-define=VY_API_URL=https://vyorld.com/api \
+  --export-options-plist=ios/ExportOptions-TestFlight.plist
+```
+
+Файл IPA в `build/ios/ipa/` предназначен только для внутреннего тестирования TestFlight. Идентификатор приложения — `com.vyonline.vyMobile`. Xcode управляет подписью автоматически.
+
 ## Проверка на Android
 
 На чистом тестовом эмуляторе запустите
