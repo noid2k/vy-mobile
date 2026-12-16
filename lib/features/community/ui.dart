@@ -677,21 +677,18 @@ class ProductTile extends StatelessWidget {
                     if (label.isNotEmpty)
                       Align(
                         alignment: Alignment.bottomCenter,
-                        child: Container(
-                          color: Colors.white,
+                        child: VyMark(
+                          label.toUpperCase(),
+                          background: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
                             vertical: 1,
                           ),
-                          child: Text(
-                            label.toUpperCase(),
-                            maxLines: 2,
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                            style: narrow.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: hot ? red : Colors.black,
-                            ),
+                          lines: 2,
+                          align: TextAlign.center,
+                          style: narrow.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: hot ? red : Colors.black,
                           ),
                         ),
                       ),

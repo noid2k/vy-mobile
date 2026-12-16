@@ -112,21 +112,141 @@ class VyLabel extends StatelessWidget {
   final bool bold;
   final int lines;
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: background,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      child: Text(
-        text.toUpperCase(),
-        maxLines: lines,
-        overflow: TextOverflow.ellipsis,
-        style: narrow.copyWith(
-          color: background == blue || background == Colors.black
-              ? Colors.white
-              : Colors.black,
-          fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-        ),
-      ),
+  Widget build(BuildContext context) => VyMark(
+    text.toUpperCase(),
+    background: background,
+    lines: lines,
+    style: narrow.copyWith(
+      color: background == blue || background == Colors.black
+          ? Colors.white
+          : Colors.black,
+      fontWeight: bold ? FontWeight.bold : FontWeight.normal,
     ),
   );
+}
+
+/// Inline card caption, with an independent background for each visual line.
+class VyMark extends StatelessWidget {
+  const VyMark(
+    this.text, {
+    super.key,
+    required this.background,
+    required this.style,
+    required this.lines,
+    this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    this.align = TextAlign.start,
+  });
+
+  final String text;
+  final Color background;
+  final TextStyle style;
+  final int lines;
+  final EdgeInsets padding;
+  final TextAlign align;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = text.trim();
+    if (value.isEmpty) return const SizedBox.shrink();
+    final span = TextSpan(
+      text: value,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    return CustomPaint(
+      painter: _LineBackground(
+        span,
+        background,
+        padding,
+        lines,
+        align,
+        scaler,
+        direction,
+        locale,
+      ),
+      child: Padding(
+        padding: padding,
+        child: Text(
+          value,
+          style: style,
+          maxLines: lines,
+          textAlign: align,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+}
+
+class _LineBackground extends CustomPainter {
+  const _LineBackground(
+    this.span,
+    this.color,
+    this.padding,
+    this.lines,
+    this.align,
+    this.scaler,
+    this.direction,
+    this.locale,
+  );
+
+  final TextSpan span;
+  final Color color;
+  final EdgeInsets padding;
+  final int lines;
+  final TextAlign align;
+  final TextScaler scaler;
+  final TextDirection direction;
+  final Locale? locale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width - padding.horizontal;
+    if (width <= 0) return;
+    // Use Flutter's shaped line metrics so soft wraps, centering and the
+    // ellipsis follow the same layout as the visible text.
+    final layout = TextPainter(
+      text: span,
+      textAlign: align,
+      textDirection: direction,
+      textScaler: scaler,
+      locale: locale,
+      maxLines: lines,
+      ellipsis: '…',
+    )..layout(minWidth: width, maxWidth: width);
+    final metrics = layout.computeLineMetrics();
+    layout.dispose();
+    final paint = Paint()..color = color;
+    var top = 0.0;
+    for (final line in metrics) {
+      final bottom = line == metrics.last
+          ? size.height
+          : (padding.top + line.baseline + line.descent).roundToDouble();
+      if (line.width > 0) {
+        canvas.drawRect(
+          Rect.fromLTRB(
+            line.left.clamp(0, size.width),
+            top,
+            (line.left + line.width + padding.horizontal).clamp(0, size.width),
+            bottom,
+          ),
+          paint,
+        );
+      }
+      top = bottom;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LineBackground old) =>
+      old.span != span ||
+      old.color != color ||
+      old.padding != padding ||
+      old.lines != lines ||
+      old.align != align ||
+      old.scaler != scaler ||
+      old.direction != direction ||
+      old.locale != locale;
 }

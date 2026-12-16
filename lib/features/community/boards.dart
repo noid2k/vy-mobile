@@ -365,18 +365,15 @@ class BoardCover extends StatelessWidget {
                           countLabel(board['itemCount']),
                       ].whereType<String>().join(' · '),
                     ),
-                    Container(
-                      color: silver,
+                    VyMark(
+                      title,
+                      background: silver,
                       padding: const EdgeInsets.fromLTRB(6, 3, 10, 4),
-                      child: Text(
-                        title,
-                        style: serif.copyWith(
-                          fontSize: 37,
-                          color: hot ? red : Colors.black,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
+                      style: serif.copyWith(
+                        fontSize: 37,
+                        color: hot ? red : Colors.black,
                       ),
+                      lines: 3,
                     ),
                   ],
                 ),
