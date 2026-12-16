@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart'
@@ -14,6 +16,7 @@ import 'package:vy_mobile/features/store/presentation/pages/product_detail_page.
 import 'package:vy_mobile/features/store/presentation/pages/catalog_filter.dart';
 
 void main() {
+  Completer<Json>? pendingBoards;
   final calls = <RequestOptions>[];
   final item = <String, dynamic>{
     'id': 11,
@@ -26,11 +29,12 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     calls.clear();
+    pendingBoards = null;
     final savedItems = <int>{};
     final dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (request, handler) {
+        onRequest: (request, handler) async {
           calls.add(request);
           final signed = request.headers['Authorization'] != null;
           if (signed &&
@@ -66,6 +70,10 @@ void main() {
                 },
               ],
             },
+            'boards'
+                when request.path.contains('scope=mine') &&
+                    pendingBoards != null =>
+              await pendingBoards!.future,
             'boards' => {'boards': [], 'more': false},
             'catalog' => {
               'total': 1,
@@ -322,6 +330,79 @@ void main() {
       expect(community.following, isEmpty);
     },
   );
+  testWidgets(
+    'empty picker stays level after loading and clears the keyboard',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({'vySession': 'session'});
+      await start(tester);
+      await tester.tap(find.text('Поток'));
+      await tester.pumpAndSettle();
+      pendingBoards = Completer<Json>();
+      await tester.tap(find.byTooltip('В подборку'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final sheet = find.byType(BottomSheet);
+      final top = tester.getTopLeft(sheet).dy;
+      pendingBoards!.complete({'boards': []});
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(sheet).dy, top);
+      await tester.tap(find.byType(TextField));
+      addTearDown(tester.view.resetViewInsets);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(find.byType(TextField)).dy,
+        lessThanOrEqualTo(360),
+      );
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(sheet).dy, top);
+    },
+  );
+
+  testWidgets(
+    'feed picker opens at compact height and keeps its list during refresh',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({'vySession': 'session'});
+      await start(tester);
+      await tester.tap(find.text('Поток'));
+      await tester.pumpAndSettle();
+      pendingBoards = Completer<Json>();
+      await tester.tap(find.byTooltip('В подборку'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      double height() => tester.getSize(find.byType(BottomSheet)).height;
+      final loading = height();
+      expect(loading, lessThan(180));
+      final data = {
+        'boards': [
+          {'id': 42, 'title': 'Лето', 'itemIds': <int>[]},
+          {'id': 43, 'title': 'Зима', 'itemIds': <int>[]},
+        ],
+      };
+      pendingBoards!.complete(data);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      final midway = height();
+      await tester.pumpAndSettle();
+      final loaded = height();
+      expect(midway, greaterThan(loading));
+      expect(midway, lessThan(loaded));
+      pendingBoards = Completer<Json>();
+      await tester.tap(find.text('Лето'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(height(), loaded);
+      expect(find.text('Зима'), findsOneWidget);
+      pendingBoards!.complete(data);
+      await tester.pumpAndSettle();
+      expect(height(), loaded);
+      await tester.tap(find.text('Готово'));
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets(
     'the heart toggles favorites and the plus opens the board picker',
     (tester) async {

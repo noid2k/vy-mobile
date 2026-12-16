@@ -136,38 +136,44 @@ class _SaveSheetState extends State<_SaveSheet> {
             ),
             if (error != null) Text(error!, style: micro),
             Flexible(
-              child: Remote(
-                () => community.request('boards?scope=mine'),
-                listen: community.boards,
-                (data) {
-                  final mine = rows(data['boards']);
-                  return ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    children: [
-                      for (final b in mine)
-                        ListTile(
-                          enabled: !busy,
-                          onTap: () => save(b),
-                          leading: SizedBox(
-                            width: 44,
-                            height: 54,
-                            child: DropImage(cover(b)),
-                          ),
-                          title: Text(b['title'], style: mono),
-                          subtitle: Text(
-                            b['published'] == true ? 'Публичная' : 'Личная',
-                            style: micro.copyWith(color: dim),
-                          ),
-                          trailing: _BoardMark(
-                            selected: (b['itemIds'] as List).contains(
-                              widget.item,
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: Remote(
+                  () => community.request('boards?scope=mine'),
+                  listen: community.boards,
+                  compact: true,
+                  (data) {
+                    final mine = rows(data['boards']);
+                    return ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      children: [
+                        for (final b in mine)
+                          ListTile(
+                            enabled: !busy,
+                            onTap: () => save(b),
+                            leading: SizedBox(
+                              width: 44,
+                              height: 54,
+                              child: DropImage(cover(b)),
+                            ),
+                            title: Text(b['title'], style: mono),
+                            subtitle: Text(
+                              b['published'] == true ? 'Публичная' : 'Личная',
+                              style: micro.copyWith(color: dim),
+                            ),
+                            trailing: _BoardMark(
+                              selected: (b['itemIds'] as List).contains(
+                                widget.item,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ],

@@ -263,7 +263,14 @@ class Empty extends StatelessWidget {
 }
 
 class Remote extends StatefulWidget {
-  const Remote(this.fetch, this.content, {super.key, this.listen});
+  const Remote(
+    this.fetch,
+    this.content, {
+    super.key,
+    this.listen,
+    this.compact = false,
+  });
+  final bool compact;
   final Future<Json> Function() fetch;
   final Widget Function(Json) content;
   final Listenable? listen;
@@ -297,8 +304,21 @@ class _RemoteState extends State<Remote> {
   Widget build(BuildContext context) => FutureBuilder<Json>(
     future: data,
     builder: (_, state) {
-      if (state.connectionState != ConnectionState.done) return wait;
-      if (state.hasError) return Empty(message(state.error!), retry: load);
+      if (state.connectionState != ConnectionState.done) {
+        if (!widget.compact) return wait;
+        if (!state.hasData) return const SizedBox(height: 24, child: wait);
+      }
+      if (state.hasError) {
+        final error = Empty(message(state.error!), retry: load);
+        return widget.compact ? SingleChildScrollView(child: error) : error;
+      }
+      if (widget.compact) {
+        // Keep the list and scroll position while refreshing its checkmarks.
+        return IgnorePointer(
+          ignoring: state.connectionState != ConnectionState.done,
+          child: widget.content(state.data!),
+        );
+      }
       return widget.content(state.data!);
     },
   );
