@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,12 @@ void main() {
                 'link': 'https://example.com/bela',
                 'vendor': 'Studio',
               },
+            },
+            'boards/editorial/9' => {'title': 'Последний поезд', 'hearts': 0},
+            'related/11' => {
+              'collections': [
+                {'id': 9, 'name': 'Последний поезд'},
+              ],
             },
             'home' => {
               'sections': [
@@ -152,7 +159,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: Center(child: SizedBox(width: 156, child: ProductTile(item))),
+            body: MediaQuery(
+              data: const MediaQueryData(boldText: true),
+              child: Center(
+                child: SizedBox(width: 156, child: ProductTile(item)),
+              ),
+            ),
           ),
         ),
       );
@@ -167,6 +179,17 @@ void main() {
         find.descendant(of: find.byType(VyFrame), matching: find.text('BELA')),
         findsNothing,
       );
+      for (final (label, weight) in [
+        ('RICK OWENS', FontWeight.w700),
+        ('BELA', FontWeight.w400),
+      ]) {
+        final style = tester
+            .renderObject<RenderParagraph>(find.text(label))
+            .text
+            .style!;
+        expect(style.fontWeight, weight);
+        expect(style.fontSize, 14);
+      }
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(ProductTile)),
       );
@@ -477,8 +500,22 @@ void main() {
       expect(find.byTooltip('В подборку'), findsOneWidget);
       expect(find.text('Выберите размер'), findsNothing);
       expect(find.text('В КОРЗИНУ'), findsNothing);
-      expect(find.text('Размеры · S, M'), findsOneWidget);
-      expect(find.text('Источник · Studio'), findsOneWidget);
+      expect(find.text('РАЗМЕРЫ'), findsOneWidget);
+      expect(find.text('S'), findsOneWidget);
+      expect(find.text('M'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextButton, 'ПЕРЕЙТИ В STUDIO'),
+        findsOneWidget,
+      );
+      final cover = find.text('ПОСЛЕДНИЙ ПОЕЗД');
+      await tester.drag(find.byType(Gallery).first, const Offset(0, -370));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(cover);
+      await tester.pumpAndSettle();
+      expect(find.text('В ПОДБОРКАХ'), findsOneWidget);
+      await tester.tap(cover);
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().router.state.uri.path, '/selection/9');
     },
   );
   testWidgets('a quick iOS swipe returns to the search tab', (tester) async {

@@ -635,6 +635,33 @@ class Goods extends StatelessWidget {
   );
 }
 
+class ProductName extends StatelessWidget {
+  const ProductName(
+    this.name, {
+    super.key,
+    this.color = Colors.black,
+    this.align = TextAlign.start,
+    this.lines = 2,
+  });
+  final String name;
+  final Color color;
+  final TextAlign align;
+  final int? lines;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+    // Preserve the brand/name contrast without disabling text scaling.
+    data: MediaQuery.of(context).copyWith(boldText: false),
+    child: Text(
+      name.toUpperCase(),
+      textAlign: align,
+      maxLines: lines,
+      overflow: lines == null ? TextOverflow.visible : TextOverflow.ellipsis,
+      style: narrow.copyWith(color: color, fontWeight: FontWeight.w400),
+    ),
+  );
+}
+
 class ProductTile extends StatelessWidget {
   final Json item;
   final Color ink;
@@ -673,7 +700,7 @@ class ProductTile extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    ColoredBox(color: paper, child: DropImage(cover(item))),
+                    DropImage(cover(item), fit: BoxFit.cover),
                     Positioned(
                       right: 0,
                       top: 0,
@@ -701,20 +728,19 @@ class ProductTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 5),
-            Text(
-              item['name'].toString().toUpperCase(),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: narrow.copyWith(color: color),
-            ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 2),
+            ProductName(item['name'], color: color, align: TextAlign.center),
+            const SizedBox(height: 4),
             Text(
               price(amount(item)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: serif.copyWith(color: color, fontSize: 18, height: 1.2),
+              style: serif.copyWith(
+                color: color,
+                fontSize: 18,
+                height: 1.2,
+                letterSpacing: -.72,
+              ),
             ),
           ],
         );

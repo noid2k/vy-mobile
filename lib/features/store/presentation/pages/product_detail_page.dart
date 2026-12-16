@@ -29,23 +29,23 @@ class ProductDetailPage extends StatelessWidget {
           .toSet();
       final source = item['source'];
       final url = Uri.tryParse(source?['link'] ?? '');
+      final vendor = (source?['vendor'] as String? ?? '').trim();
+      final brands = rows(item['designers']);
+      final type = (item['type'] as String? ?? '').trim();
+      final copy = [item['description'], item['details']]
+          .whereType<String>()
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toSet();
       return ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height * .55,
-            child: Gallery(
-              pictures(item),
-              onSwipe: () => community.seen('gallery', productId),
-            ),
-          ),
           Padding(
             padding: inset,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 10),
-                for (final brand in rows(item['designers']))
+                for (final brand in brands)
                   Row(
                     children: [
                       Expanded(
@@ -53,11 +53,19 @@ class ProductDetailPage extends StatelessWidget {
                           onTap: () => context.push('/designer/${brand['id']}'),
                           child: Row(
                             children: [
-                              Flexible(child: Text(brand['name'], style: mono)),
+                              Flexible(
+                                child: Text(
+                                  brand['name'].toString().toUpperCase(),
+                                  style: narrow.copyWith(
+                                    fontSize: 25,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
                               const SizedBox(width: 5),
                               const Icon(
                                 CupertinoIcons.arrow_up_right,
-                                size: 14,
+                                size: 16,
                               ),
                             ],
                           ),
@@ -66,74 +74,197 @@ class ProductDetailPage extends StatelessWidget {
                       Reaction(brand['id'], follow: true),
                     ],
                   ),
-                Text(item['name'], style: serif),
-                const SizedBox(height: 9),
-                Text(price(amount(item)), style: serif.copyWith(fontSize: 23)),
-                if (sizes.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Text("Размеры · ${sizes.join(', ')}", style: mono),
-                  ),
-                if (url != null && url.scheme == 'https' && url.host.isNotEmpty)
-                  TextButton(
-                    onPressed: () async {
-                      try {
-                        if (await launchUrl(
-                          url,
-                          mode: LaunchMode.externalApplication,
-                        )) {
-                          return;
-                        }
-                      } catch (_) {}
-                      if (context.mounted) {
-                        toast(context, 'Не удалось открыть ссылку');
-                      }
-                    },
-                    child: Text(
-                      "Источник · ${source['vendor'] ?? url.host}",
-                      style: mono,
-                    ),
-                  ),
-                for (final key in ['description', 'details'])
-                  if ((item[key] ?? '').isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Text(
-                        item[key],
-                        style: mono.copyWith(height: 1.55),
-                      ),
-                    ),
+                ProductName(item['name'], lines: null),
               ],
             ),
           ),
-          Remote(
-            () => community.request('related/$productId'),
-            (data) => Column(
+          const SizedBox(height: 12),
+          SizedBox(
+            height: MediaQuery.sizeOf(context).height * .55,
+            child: Gallery(
+              pictures(item),
+              onSwipe: () => community.seen('gallery', productId),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: inset,
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final board in rows(data['collections']))
-                  ListTile(
-                    onTap: () => context.push('/selection/${board['id']}'),
-                    title: Text(board['name'], style: mono),
-                    subtitle: const Text('Подборка', style: micro),
-                    leading: SizedBox(
-                      width: 48,
-                      child: DropImage(cover(board), fit: BoxFit.cover),
-                    ),
-                    trailing: const Icon(
-                      CupertinoIcons.arrow_up_right,
-                      size: 18,
+                if (type.isNotEmpty)
+                  _fact(
+                    'ТИП',
+                    ProductName(type, lines: null, align: TextAlign.end),
+                  ),
+                _fact('ЦЕНА', Text(price(amount(item)), style: _body)),
+                if (sizes.isNotEmpty)
+                  _fact(
+                    'РАЗМЕРЫ',
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [
+                        for (final size in sizes)
+                          Container(
+                            color: Colors.black,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              size,
+                              style: mono.copyWith(
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                if (rows(data['similar']).isNotEmpty) ...[
-                  const Heading('Другие вещи'),
-                  Goods(rows(data['similar'])),
-                ],
+                for (final text in copy)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(text, style: _body),
+                  ),
+                if (url != null && url.scheme == 'https' && url.host.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: _SourceButton(
+                      url,
+                      vendor.isEmpty ? url.host : vendor,
+                    ),
+                  ),
               ],
             ),
           ),
+          Remote(() => community.request('related/$productId'), (data) {
+            final boards = rows(data['collections']);
+            final similar = rows(data['similar']);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (boards.isNotEmpty) ...[
+                  const Heading('В подборках'),
+                  Padding(
+                    padding: inset,
+                    child: LayoutBuilder(
+                      builder: (_, constraints) {
+                        final columns = ProductTile.columns(
+                          constraints.maxWidth,
+                        );
+                        final side =
+                            (constraints.maxWidth -
+                                ProductTile.gap * (columns - 1)) /
+                            columns;
+                        return Wrap(
+                          spacing: ProductTile.gap,
+                          runSpacing: ProductTile.gap,
+                          children: [
+                            for (final board in boards)
+                              SizedBox(
+                                width: boards.length == 1
+                                    ? constraints.maxWidth
+                                    : side,
+                                height: side,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    BoardCover(board),
+                                    if (board['hearts'] == null)
+                                      const Positioned(
+                                        right: 0,
+                                        bottom: 0,
+                                        child: IgnorePointer(
+                                          child: ColoredBox(
+                                            color: silver,
+                                            child: Padding(
+                                              padding: EdgeInsets.all(4),
+                                              child: Icon(
+                                                CupertinoIcons.arrow_up_right,
+                                                size: 18,
+                                                color: Colors.black,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+                if (similar.isNotEmpty) ...[
+                  const Heading('Другие вещи'),
+                  Goods(similar),
+                ],
+              ],
+            );
+          }),
         ],
       );
     }),
+  );
+
+  static final _body = serif.copyWith(
+    fontSize: 18,
+    height: 1.2,
+    letterSpacing: -.72,
+  );
+  Widget _fact(String label, Widget value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      children: [
+        Text(label, style: narrow),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Align(alignment: Alignment.centerRight, child: value),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SourceButton extends StatelessWidget {
+  const _SourceButton(this.url, this.vendor);
+  final Uri url;
+  final String vendor;
+
+  Future<void> _open(BuildContext context) async {
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (context.mounted) toast(context, 'Не удалось открыть ссылку');
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      backgroundColor: green,
+      foregroundColor: Colors.black,
+      minimumSize: const Size(0, 48),
+      shape: const RoundedRectangleBorder(),
+    ),
+    onPressed: () => _open(context),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            'ПЕРЕЙТИ В ${vendor.toUpperCase()}',
+            textAlign: TextAlign.center,
+            style: mono.copyWith(fontSize: 14),
+          ),
+        ),
+        const SizedBox(width: 8),
+        const Icon(CupertinoIcons.arrow_up_right, size: 18),
+      ],
+    ),
   );
 }

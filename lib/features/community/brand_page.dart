@@ -261,13 +261,9 @@ class _BrandPageState extends State<BrandPage> {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      item['name'].toString().toUpperCase(),
-                                      style: narrow.copyWith(
-                                        color: hot ? red : ink,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
+                                    ProductName(
+                                      item['name'],
+                                      color: hot ? red : ink,
                                     ),
                                     Text(
                                       price(amount(item)),

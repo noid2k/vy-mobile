@@ -228,8 +228,11 @@ class _FeedPageState extends State<FeedPage> with WidgetsBindingObserver {
                 child: InkWell(
                   onTap: () => context.push('/designer/${brand['id']}'),
                   child: Text(
-                    brand['name'],
-                    style: serif.copyWith(fontSize: 26),
+                    brand['name'].toString().toUpperCase(),
+                    style: narrow.copyWith(
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -302,15 +305,7 @@ class _FeedPageState extends State<FeedPage> with WidgetsBindingObserver {
                           Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  item['name'].toString().toUpperCase(),
-                                  style: narrow.copyWith(
-                                    fontSize: 20,
-                                    color: ink,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                child: ProductName(item['name'], color: ink),
                               ),
                               const SizedBox(width: 5),
                               Icon(
