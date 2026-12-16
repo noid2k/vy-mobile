@@ -1,4 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -326,14 +329,14 @@ void main() {
       await start(tester);
       await tester.tap(find.text('Поток'));
       await tester.pumpAndSettle();
-      expect(find.text('♡'), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.heart), findsOneWidget);
       expect(find.text('+'), findsOneWidget);
-      await tester.tap(find.text('♡'));
+      await tester.tap(find.byIcon(CupertinoIcons.heart));
       await tester.pumpAndSettle();
-      expect(find.text('♥\uFE0E'), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.heart_fill), findsOneWidget);
       expect(community.liked, {11});
       expect(find.text('+'), findsOneWidget);
-      await tester.tap(find.text('♥\uFE0E'));
+      await tester.tap(find.byIcon(CupertinoIcons.heart_fill));
       await tester.pumpAndSettle();
       expect(community.liked, isEmpty);
       await tester.tap(find.text('+'));
@@ -361,7 +364,7 @@ void main() {
       await tester.tap(find.byType(ProductTile).first);
       await tester.pumpAndSettle();
       expect(find.byType(ProductDetailPage), findsOneWidget);
-      expect(find.text('♡'), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.heart), findsOneWidget);
       expect(find.text('+'), findsOneWidget);
       expect(find.byTooltip('Корзина'), findsNothing);
       expect(find.byTooltip('В избранное'), findsOneWidget);
@@ -372,6 +375,24 @@ void main() {
       expect(find.text('Источник · Studio'), findsOneWidget);
     },
   );
+  testWidgets('a quick iOS swipe returns to the search tab', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await start(tester);
+      await tester.tap(find.text('Поиск'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ProductTile).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductDetailPage), findsOneWidget);
+      await tester.flingFrom(const Offset(140, 230), const Offset(110, 0), 950);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductDetailPage), findsNothing);
+      expect(find.byType(ProductTile), findsWidgets);
+      expect(getIt<AppRouter>().router.state.uri.path, '/search');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
   test('long feeds keep the request within API bounds', () {
     final result = feedWindow(List.generate(551, (i) => i + 1));
     expect(result['exclude'].length, 400);

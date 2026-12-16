@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vy_mobile/core/routing/swipe_back.dart';
 import 'package:vy_mobile/core/theme/app_fonts.dart';
 
 import 'community.dart';
@@ -347,12 +348,14 @@ class _GalleryState extends State<Gallery> {
                 fit: widget.fit,
                 ready: i == 0 ? widget.ready : null,
               );
-              return widget.onTap == null
+              final photo = widget.onTap == null
                   ? image
                   : VyPress(
                       onTap: widget.onTap!,
                       builder: (hot) => VyFrame(highlighted: hot, child: image),
                     );
+              // A right drag on the first photo has no previous photo to reveal.
+              return i == 0 && index == 0 ? SwipeBack(child: photo) : photo;
             },
           ),
         if (widget.urls.length > 1)
@@ -517,21 +520,10 @@ class VyHeart extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    // The heart sits above the visual centre of the monospace line.
-    child: FractionalTranslation(
-      translation: const Offset(0, .16),
-      child: Center(
-        child: Text(
-          // U+FE0E keeps the filled heart in text presentation.
-          saved ? '♥\uFE0E' : '♡',
-          style: mono.copyWith(fontSize: size, height: 1),
-          textScaler: TextScaler.noScaling,
-          semanticsLabel: '',
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => Icon(
+    saved ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+    size: size * .85,
+    color: Colors.black,
   );
 }
 

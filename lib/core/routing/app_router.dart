@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vy_mobile/core/routing/route_names.dart';
+import 'package:vy_mobile/core/routing/swipe_back.dart';
 import 'package:vy_mobile/features/community/account_page.dart';
 import 'package:vy_mobile/features/community/brand_page.dart';
 import 'package:vy_mobile/features/community/boards.dart';
@@ -33,28 +34,28 @@ class AppRouter {
             ),
         ],
       ),
-      GoRoute(
+      _detail(
         path: '/article/:id',
         builder: (_, s) => EditorialPage(kind: 'article', id: _id(s)),
       ),
       for (final kind in ['selection', 'board'])
-        GoRoute(
+        _detail(
           path: '/$kind/:id',
           builder: (_, s) =>
               BoardDetail(kind == 'board' ? 'community' : 'editorial', _id(s)),
         ),
-      GoRoute(
+      _detail(
         path: '/product/:id',
         name: RouteNames.productDetail,
         builder: (_, s) => ProductDetailPage(productId: _id(s)),
       ),
-      GoRoute(
+      _detail(
         path: '/designer/:id',
         name: RouteNames.designerDetail,
         builder: (_, s) => BrandPage(designerId: _id(s)),
       ),
-      GoRoute(path: '/library', builder: (_, s) => const LibraryPage()),
-      GoRoute(
+      _detail(path: '/library', builder: (_, s) => const LibraryPage()),
+      _detail(
         path: '/signin',
         builder: (_, s) => const Scaffold(
           appBar: Header(back: true, title: 'ПРОФИЛЬ', actions: []),
@@ -63,6 +64,16 @@ class AppRouter {
       ),
     ],
   );
+  GoRoute _detail({
+    required String path,
+    String? name,
+    required GoRouterWidgetBuilder builder,
+  }) => GoRoute(
+    path: path,
+    name: name,
+    builder: (context, state) => SwipeBack(child: builder(context, state)),
+  );
+
   int _id(GoRouterState state) => int.parse(state.pathParameters['id']!);
 }
 
