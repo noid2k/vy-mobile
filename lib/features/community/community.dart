@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:vy_mobile/core/constants/api_constants.dart';
 import 'package:vy_mobile/core/theme/app_fonts.dart';
+import 'package:vy_mobile/core/network/storefront_access.dart';
 
 typedef Json = Map<String, dynamic>;
 const mono = TextStyle(
@@ -71,8 +72,14 @@ class CommunityApi {
   final published = ValueNotifier(0);
   final _storage = const FlutterSecureStorage();
   final Dio _client;
+  late final access = StorefrontAccess(_client);
   Future<dynamic> publicData(String path) async {
-    return (await _client.get<dynamic>('${ApiConstants.baseUrl}/$path')).data;
+    return (await access.send(
+      (options) => _client.get<dynamic>(
+        '${ApiConstants.baseUrl}/$path',
+        options: options,
+      ),
+    )).data;
   }
 
   CommunityApi({Dio? client})
@@ -112,19 +119,23 @@ class CommunityApi {
     final session = _token;
     Response<Json> response;
     try {
-      response = await _client.request<Json>(
-        path,
-        data: data,
-        options: Options(
-          method: method ?? (data == null ? 'GET' : 'POST'),
-          headers: {
-            'X-VY-Client': 'mobile',
-            'X-VY-Guest': _guest,
-            if (_token != null) 'Authorization': 'Bearer $_token',
-          },
+      response = await access.send(
+        (options) => _client.request<Json>(
+          path,
+          data: data,
+          options: options.copyWith(
+            method: method ?? (data == null ? 'GET' : 'POST'),
+            headers: {
+              ...?options.headers,
+              'X-VY-Client': 'mobile',
+              'X-VY-Guest': _guest,
+              if (_token != null) 'Authorization': 'Bearer $_token',
+            },
+          ),
         ),
       );
     } on DioException catch (e) {
+      if (StorefrontAccess.isLocked(e)) rethrow;
       if (e.response?.statusCode == 401 &&
           _token != null &&
           session == _token &&
@@ -213,6 +224,7 @@ class DropImage extends StatelessWidget {
       ? const Center(child: Icon(Icons.image_outlined))
       : Image.network(
           url,
+          headers: community.access.headers(Uri.tryParse(url)),
           cacheWidth:
               (MediaQuery.sizeOf(context).width *
                       MediaQuery.devicePixelRatioOf(context))
